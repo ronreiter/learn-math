@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn Math: interactive courses you can touch</title>
+  <meta name="description" content="Free, open source math courses built from interactive diagrams: geometry, algebra, trigonometry, calculus, linear algebra, probability and statistics.">
+  <meta property="og:title" content="Learn Math">
+  <meta property="og:description" content="Free, open source math courses built from interactive diagrams you can drag and explore.">
+  <meta property="og:url" content="https://learn-math.org/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script>
+    // Set the theme before first paint to avoid a flash.
+    (function () {
+      var theme = null;
+      try { theme = JSON.parse(localStorage.getItem('learn-math:v1') || '{}').theme; } catch (e) {}
+      if (!theme) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body>
+  <button type="button" id="nav-toggle" aria-label="Show courses">&#9776;</button>
+  <div id="nav-scrim"></div>
+  <aside id="sidebar"></aside>
+  <main id="main"></main>
+  <noscript>Learn Math is made of interactive diagrams, so it needs JavaScript to run.</noscript>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

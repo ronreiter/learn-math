@@ -1,18 +1,20 @@
 {
   "name": "learn-math",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
+  "description": "Free, open source interactive math courses.",
+  "license": "MIT",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node tools/serve.mjs",
+    "validate": "node tools/validate.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "test": "node tools/validate.mjs && node tools/smoke.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "devDependencies": {
     "@fontsource-variable/newsreader": "^5.1.0",
     "@fontsource/atkinson-hyperlegible": "^5.1.0",
-    "katex": "^0.16.11",
+    "katex": "^0.19.1",
     "playwright-core": "^1.48.2"
   }
 }
