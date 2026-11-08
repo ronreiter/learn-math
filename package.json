@@ -9,7 +9,7 @@
     "dev": "node tools/serve.mjs",
     "validate": "node tools/validate.mjs",
     "smoke": "node tools/smoke.mjs",
-    "test": "node tools/validate.mjs && node tools/smoke.mjs"
+    "test": "node tools/validate.mjs && node tools/smoke.mjs && node tools/flow.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/newsreader": "^5.1.0",

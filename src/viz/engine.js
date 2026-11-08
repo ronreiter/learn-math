@@ -219,7 +219,7 @@ export class Viz {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'ctl-btn';
-      b.textContent = p.label ?? key;
+      b.innerHTML = renderMath(p.label ?? key);
       b.addEventListener('click', () => { p.onClick?.(this.state); redraw(); });
       el.appendChild(b);
       return { el, key, p, sync() {} };
@@ -231,7 +231,7 @@ export class Viz {
       const input = document.createElement('input');
       input.type = 'checkbox';
       const span = document.createElement('span');
-      span.textContent = p.label ?? key;
+      span.innerHTML = renderMath(p.label ?? key);
       label.append(input, span);
       input.addEventListener('change', () => { this.state[key] = input.checked; redraw(); });
       el.appendChild(label);
@@ -242,7 +242,7 @@ export class Viz {
       if (p.label) {
         const l = document.createElement('span');
         l.className = 'ctl-label';
-        l.textContent = p.label;
+        l.innerHTML = renderMath(p.label);
         el.appendChild(l);
       }
       const seg = document.createElement('div');
@@ -252,7 +252,7 @@ export class Viz {
       const buttons = Object.entries(p.options).map(([value, text]) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = text;
+        b.innerHTML = renderMath(text);
         b.setAttribute('role', 'radio');
         b.addEventListener('click', () => { this.state[key] = value; redraw(); });
         seg.appendChild(b);
