@@ -39,7 +39,8 @@ export default [
           g.text([(O[0] + C[0]) / 2, 0], `adj ${fmt(hyp * Math.cos(a))}`, { color: 'blue', align: 'center', baseline: 'top', dy: 8, size: 13 });
           g.text([C[0], B[1] / 2], `opp ${fmt(hyp * Math.sin(a))}`, { color: 'red', align: 'left', baseline: 'middle', dx: 9, size: 13 });
           g.text([(O[0] + B[0]) / 2, B[1] / 2], `hyp ${fmt(hyp)}`, { color: 'purple', align: 'right', baseline: 'bottom', dx: -8, dy: -6, size: 13 });
-          if (name) g.text([ox, -0.75], name, { color: 'muted', size: 13 });
+          // A pixel offset, not a world one, so the caption clears the adj label at any zoom.
+          if (name) g.text([ox, 0], name, { color: 'muted', align: 'left', baseline: 'top', dy: 30, size: 13 });
         };
         tri(0, h, 'Drag B');
         tri(7.5, h * s.k, `Copy, ${fmt(s.k)} times as big`);

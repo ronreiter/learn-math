@@ -57,7 +57,8 @@ export default [
           g.segment([x, y], [x, c.L], { color: 'red', width: 4, alpha: 0.7 });
           g.point([x, y], { color: 'red' });
         }
-        g.text([c.a, c.L], `L = ${c.L}`, { color: 'green', dx: 12, dy: -14, size: 15, bold: true });
+        // At the right end of the dashed line, where none of the curves pass near L.
+        g.text([g.view.xmax, c.L], `L = ${c.L}`, { color: 'green', align: 'right', baseline: 'bottom', dx: -10, dy: -6, size: 15, bold: true });
       },
       readout(s) {
         const c = LIMITS[s.fn];
