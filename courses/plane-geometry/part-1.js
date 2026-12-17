@@ -368,6 +368,11 @@ export default [
         const d = sweep(a0, dir(A, C));
         g.sector(cA, r, a0 + phi, a0 + phi + d, { color: 'blue', fill: true, fillAlpha: 0.45, stroke: false });
         g.arc(cA, r, a0 + phi, a0 + phi + d, { color: 'blue', width: 2 });
+        // Values inside the wedges so they ride along when the wedges move to C;
+        // the exterior angle's value sits just outside the gold arc.
+        g.angleLabel(cB, 0.6 * r, 0, thetaB, { color: 'green', gap: 0 });
+        g.angleLabel(cA, 0.6 * r, a0 + phi, d, { color: 'blue', gap: 0 });
+        g.angleLabel(C, r + 0.4, 0, thetaE, { color: 'gold', size: 15 });
         if (s.t > 0.98) g.line(C, add(C, sub(A, B)), { color: 'muted', width: 1.5, dash: true });
       },
       readout(s) {

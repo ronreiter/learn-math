@@ -339,10 +339,10 @@ export default [
         g.polygon([s.A, s.P, B], { color, width: 3, fill: true, fillAlpha: 0.14 });
         g.segment(s.A, B, { color: 'ink', width: 3 });
         if (on) g.rightAngle(s.A, s.P, B, { color: 'green', size: 18 });
-        else g.angle(s.A, s.P, B, { color, radius: 34, fill: true });
+        else g.angle(s.A, s.P, B, { color, radius: 34, fill: true, label: false }); // labelled by the text below
         g.point(B, { color: 'blue', label: 'B' });
         g.point(O, { label: 'O', labelDir: [10, 16] });
-        g.text(s.P, `${fmt(ang, 1)}°`, { color, dx: 14, dy: -22, size: 15, bold: true });
+        g.text(s.P, `${fmt(ang, 1)}°`, { color, dx: 16, dy: -34, size: 15, bold: true });
         if (s.why && on) {
           g.segment(O, s.P, { color: 'ink', width: 2 });
           g.ticks(O, s.A, 1, { color: 'ink' });

@@ -298,7 +298,9 @@ export default [
           if (r > 1e-6) {
             const a0 = angOf(s.P);
             g.arc([0, 0], r, a0, a0 + dir * 2 * s.theta * DEG, { color: 'red', width: 2, dash: [5, 5] });
+            g.angleLabel([0, 0], r, a0, dir * 2 * s.theta * DEG, { color: 'red', size: 14 });
           }
+          g.angle(add(m1.Q, m1.u), [0, 0], add(m2.Q, m2.u), { color: 'teal', radius: 46, label: 'θ' });
           g.point([0, 0], { color: 'ink', size: 3.5 });
         } else {
           g.arrow(s.P, Pfinal, { color: 'red', width: 2.5 });
@@ -470,8 +472,13 @@ export default [
             if (matchesFigure(fig.pts.map((p) => reflect(p, [0, 0], u)), fig.pts)) g.line([0, 0], u, { color: 'muted', width: 1.2, dash: true });
           }
         }
-        if (s.tool === 'mirror') g.line([0, 0], s.M, { color: 'red', width: 2 });
-        else g.arc([0, 0], 4.3, 0, s.turn * DEG, { color: 'red', width: 3 });
+        if (s.tool === 'mirror') {
+          g.line([0, 0], s.M, { color: 'red', width: 2 });
+          g.text(s.M, `${fmt(mod(angOf(s.M), Math.PI) / DEG, 0)}°`, { color: 'red', size: 14, bold: true, dx: 14, dy: -14 });
+        } else {
+          g.arc([0, 0], 4.3, 0, s.turn * DEG, { color: 'red', width: 3 });
+          g.angleLabel([0, 0], 4.3, 0, s.turn * DEG, { color: 'red', size: 14 });
+        }
         g.polygon(copy, { color: hit ? 'green' : 'orange', width: 2.5, dash: hit ? false : [6, 5], fill: hit, fillAlpha: 0.25 });
         g.point(fig.pts[0], { color: 'blue', label: '1', math: false, labelDir: [10, -10] });
         g.point(copy[0], { color: hit ? 'green' : 'orange', label: '1′', math: false, labelDir: [10, 14] });
@@ -521,11 +528,15 @@ export default [
           const { tiles, base } = buildTiles(s, g.view);
           for (const t of tiles) g.polygon(t.pts, { color: t.color, width: t.own ? 3 : 1.2, fill: true, fillAlpha: t.own ? 0.5 : 0.22 });
           const A = base[0];
+          // Each corner angle appears more than once around A; label it only once.
+          const labelled = new Set();
           for (const t of tiles) {
             const n = t.pts.length;
             t.pts.forEach((p, i) => {
               if (dist(p, A) < 1e-6) {
-                g.angle(t.pts[(i + 1) % n], p, t.pts[(i + n - 1) % n], { color: tileColors[i], radius: 22, fill: true });
+                const label = labelled.has(i) ? false : undefined;
+                labelled.add(i);
+                g.angle(t.pts[(i + 1) % n], p, t.pts[(i + n - 1) % n], { color: tileColors[i], radius: 30, fill: true, label });
               }
             });
           }

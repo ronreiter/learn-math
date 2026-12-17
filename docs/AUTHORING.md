@@ -122,7 +122,8 @@ Colors are theme-aware names, so the diagram works in light and dark mode:
 | `g.polyline(pts, o)` / `g.polygon(pts, o)` / `g.rect(x, y, w, h, o)` | open and closed shapes; rect's (x, y) is lower-left |
 | `g.circle(c, r, o)` / `g.ellipse(c, rx, ry, { rotation, ...o })` | use `ellipse` when `lockAspect: false` |
 | `g.arc(c, r, a0, a1, o)` / `g.sector(c, r, a0, a1, o)` | angles in radians |
-| `g.angle(p, vertex, q, { radius, color, label, fill })` | marks the smaller angle |
+| `g.angle(p, vertex, q, { radius, color, label, fill })` | marks the smaller angle and writes its measure beside it (`47.3°`); a one- or two-character `label` such as `'θ'` becomes `θ = 47.3°` (`value: false` keeps just the symbol), any other label is shown as is, and `label: false` shows nothing |
+| `g.angleLabel(vertex, r, a0, sweep, { color, size, gap, label })` | writes an angle's measure for wedges drawn with `sector`/`arc`; `gap: 0` with a smaller `r` puts it inside the wedge |
 | `g.rightAngle(p, vertex, q, { size, color })` | right-angle square |
 | `g.ticks(p, q, n, o)` | equal-length tick marks, `n` = 1 to 3 |
 | `g.plot(f, { from, to, color, width, dash })` | y = f(x); handles asymptotes and holes |

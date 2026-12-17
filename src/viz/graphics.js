@@ -18,6 +18,13 @@ export const PALETTES = {
 };
 
 const TAU = Math.PI * 2;
+
+// "47.3°", or "90°" when it is a whole number of degrees to display precision.
+export function degLabel(rad) {
+  const deg = (rad * 180) / Math.PI;
+  const r = Math.round(deg);
+  return `${Math.abs(deg - r) < 0.05 ? r : deg.toFixed(1)}°`;
+}
 const xy = (p) => (Array.isArray(p) ? p : [p.x, p.y]);
 
 function niceStep(rough) {
@@ -356,13 +363,43 @@ export class Graphics {
     const r = (o.radius ?? 26) * this.pxUnit;
     if (o.fill) this.sector(vertex, r, a0, a0 + d, { color: o.color, fill: o.fill, stroke: false });
     this.arc(vertex, r, a0, a0 + d, { color: o.color, width: o.width ?? 2 });
-    if (o.label) {
-      const m = a0 + d / 2;
-      const lr = r + 16 * this.pxUnit;
-      this.text([vx + lr * Math.cos(m), vy + lr * Math.sin(m)], o.label, {
-        color: o.color, align: 'center', baseline: 'middle', size: o.size ?? 15, math: o.math ?? false,
-      });
+    // With no label given, show the angle's measure so it can be read off the
+    // diagram itself; `label: false` turns that off.
+    // A bare symbol such as 'θ' becomes 'θ = 35°'; `value: false` keeps just the symbol.
+    const symbol = typeof o.label === 'string' && o.label.length <= 2 && !/[\d°]/.test(o.label);
+    const label = o.label === undefined ? degLabel(Math.abs(d))
+      : symbol && o.value !== false ? `${o.label} = ${degLabel(Math.abs(d))}` : o.label;
+    if (label) {
+      const short = label.length <= 2;
+      this._bisectorText(vertex, r, a0 + d / 2, label, {
+        color: o.color, size: o.size ?? (short ? 15 : 13), math: o.math ?? false, bold: !short,
+      }, short ? 16 : 7, !short);
     }
+  }
+
+  // Labels an angle drawn some other way (e.g. with sector/arc) with its measure,
+  // just outside radius r (world units) on the bisector from a0 sweeping d radians.
+  // With `gap: 0` and a smaller r it sits centered inside the wedge instead.
+  angleLabel(vertex, r, a0, d, o = {}) {
+    const gap = o.gap ?? 7;
+    this._bisectorText(vertex, r, a0 + d / 2, o.label ?? degLabel(Math.abs(d)), {
+      color: o.color, size: o.size ?? 13, bold: true,
+    }, gap, gap > 0);
+  }
+
+  // Text on the bisector at angle m, gapPx beyond radius r. When anchored, the
+  // text grows away from the vertex (left-aligned if the bisector points right,
+  // and so on), so a wide label doesn't fall back across the angle's rays.
+  _bisectorText(vertex, r, m, label, o, gapPx, anchored) {
+    const [vx, vy] = xy(vertex);
+    const c = Math.cos(m);
+    const s = Math.sin(m);
+    const lr = r + gapPx * this.pxUnit;
+    this.text([vx + lr * c, vy + lr * s], label, {
+      ...o,
+      align: !anchored || Math.abs(c) < 0.35 ? 'center' : c > 0 ? 'left' : 'right',
+      baseline: !anchored || Math.abs(s) < 0.35 ? 'middle' : s > 0 ? 'bottom' : 'top',
+    });
   }
 
   // Square right-angle marker at vertex between the rays to p and q.

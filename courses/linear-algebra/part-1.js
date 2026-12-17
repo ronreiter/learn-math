@@ -30,6 +30,8 @@ export default [
         legs(P);
         g.arrow([0, 0], v, { color: 'blue', width: 3 });
         g.arrow(P, tip, { color: 'purple', width: 3 });
+        // The direction, measured from the positive x-axis like the readout.
+        if (Math.hypot(v[0], v[1]) > 0.3) g.angle([1, 0], [0, 0], v, { color: 'blue', radius: 34, label: `${fmt(Math.atan2(v[1], v[0]) / DEG, 1)}°` });
       },
       readout(s) {
         const l = len(s.v);

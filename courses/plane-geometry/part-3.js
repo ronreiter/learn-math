@@ -107,6 +107,10 @@ export default [
         g.line(A, C, { color: 'faint', width: 1, dash: true });
         g.line(A, B, { color: 'faint', width: 1, dash: true });
         g.polygon([A, B, C], { color: 'ink', width: 3, fill: 'gold', fillAlpha: 0.15 });
+        // Interior angles, so the largest one (which decides where H lands) is visible.
+        g.angle(B, A, C, { color: 'blue', radius: 24 });
+        g.angle(C, B, A, { color: 'green', radius: 24 });
+        g.angle(A, C, B, { color: 'red', radius: 24 });
         const drawAlt = (V, foot, base1, color) => {
           g.segment(V, foot, { color, width: 2.5 });
           g.rightAngle(V, foot, base1, { color, size: 11 });
