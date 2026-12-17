@@ -103,6 +103,24 @@ input[type='range']::-moz-range-progress { height: 4px; border-radius: 2px; back
 input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 2.5px solid var(--accent); margin-top: -6px; }
 input[type='range']::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--paper); border: 2.5px solid var(--accent); }
 
+/* ---- "grab me" hint: src/viz/engine.js positions it at the target and sets --ux/--uy,
+   the unit direction from the target out toward the label ---- */
+.grab-hint { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; opacity: 0; animation: gh-in .35s ease-out .6s forwards; }
+.grab-hint.gone { animation: gh-out .3s ease-in forwards; opacity: 1; }
+.gh-bob { position: absolute; left: 0; top: 0; animation: gh-bob 1.1s ease-in-out infinite; }
+.gh-arrow { position: absolute; left: 0; top: 0; overflow: visible; }
+.gh-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.gh-halo { stroke: var(--paper); stroke-width: 9; }
+.gh-line { stroke: var(--accent); stroke-width: 4; }
+.gh-label { position: absolute; transform: translate(-50%, -50%); background: var(--accent); color: var(--accent-ink); font: 700 14px/1 var(--sans); padding: 7px 12px; border-radius: 999px; white-space: nowrap; box-shadow: 0 3px 10px rgb(0 0 0 / .2); }
+.gh-ring { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border: 2.5px solid var(--accent); border-radius: 50%; animation: gh-ring 1.6s ease-out infinite; }
+.gh-control .gh-ring { display: none; }
+@keyframes gh-in { to { opacity: 1; } }
+@keyframes gh-out { to { opacity: 0; } }
+@keyframes gh-bob { 0%, 100% { transform: translate(calc(var(--ux) * 14px), calc(var(--uy) * 14px)); } 50% { transform: translate(0, 0); } }
+@keyframes gh-ring { from { transform: scale(.7); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gh-bob, .gh-ring { animation: none; } }
+
 /* ---- exercise drawer ---- */
 .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: var(--paper); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgb(0 0 0 / .14); display: flex; flex-direction: column; z-index: 5; animation: slide .18s ease-out; }
 @keyframes slide { from { transform: translateX(24px); opacity: 0; } }

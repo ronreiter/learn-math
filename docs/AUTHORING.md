@@ -90,6 +90,18 @@ points: {
 
 Handles are drawn automatically on top of `draw()`. Do not redraw them.
 
+### The "Grab me" hint
+
+Until the learner moves something, an animated arrow labelled "Grab me" points at the first
+visible handle. It finds an empty spot on the canvas for its label and disappears once any
+handle moves. A lesson with no handles gets a "Slide me" (or "Try me") arrow on its first
+control instead, which disappears once a control is used. Two optional `viz` settings change this:
+
+```js
+hint: 'B',    // point at handle B instead of the first one
+hint: false,  // no hint in this lesson
+```
+
 ### Drawing: `g`
 
 All positions are math coordinates and can be `[x, y]` or `{x, y}`.

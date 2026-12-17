@@ -4,6 +4,9 @@ import { createState, resolveView, placePoint, isAnimated } from './state.js';
 import { renderMath } from '../mathtext.js';
 
 const HIT_PX = 22;
+// The hint arrow, drawn along +x with its tip at the origin; it is rotated into place.
+const HINT_LEN = 46;
+const HINT_ARROW = `M0 0 L${HINT_LEN} 0 M0 0 L13 -9 M0 0 L13 9`;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export class Viz {
@@ -27,6 +30,8 @@ export class Viz {
     this.playing = new Set();
     this.reset();
     if (controls) this._buildControls();
+    // The hint only makes sense on a lesson page, which is the one place with controls.
+    if (controls && def.hint !== false) this._initHint();
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvasHost);
@@ -51,6 +56,7 @@ export class Viz {
     this.ro.disconnect();
     window.removeEventListener('themechange', this._onTheme);
     this.canvas.remove();
+    this.hint?.el.remove();
     this.controlsEl?.replaceChildren();
     this.readoutsEl?.replaceChildren();
   }
@@ -133,6 +139,139 @@ export class Viz {
     this._drawHandles();
     this._syncControls();
     this._renderReadouts();
+    this._updateHint();
+  }
+
+  // ---- "grab me" hint -----------------------------------------------------
+  // An animated arrow and label that point at the first thing the learner can
+  // move: a draggable point if the lesson has one, else its first control. It
+  // goes away for good once they move that kind of thing.
+  _initHint() {
+    const el = document.createElement('div');
+    el.className = 'grab-hint';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `<span class="gh-ring"></span><div class="gh-bob">
+      <svg class="gh-arrow" width="1" height="1"><g><path class="gh-halo" d="${HINT_ARROW}"/><path class="gh-line" d="${HINT_ARROW}"/></g></svg>
+      <span class="gh-label"></span></div>`;
+    this.host.appendChild(el);
+    this.hint = { el, arrow: el.querySelector('.gh-arrow g'), label: el.querySelector('.gh-label'), sig: '', measuredAt: 0, aim: null };
+  }
+
+  _dismissHint(kind) {
+    const h = this.hint;
+    if (!h || (kind && h.kind !== kind)) return;
+    this.hint = null;
+    h.el.classList.add('gone');
+    setTimeout(() => h.el.remove(), 400);
+  }
+
+  _hintTarget() {
+    const keys = this._visiblePoints();
+    if (keys.length) {
+      const key = keys.includes(this.def.hint) ? this.def.hint : keys[0];
+      const [x, y] = this.g.toPx(this.state[key]);
+      return { kind: 'point', key, x, y, text: 'Grab me', gap: 20 };
+    }
+    // No points: aim down at the first visible control, from the bottom edge of
+    // the stage. Reading layout forces a reflow, so re-measure at most 4x a second.
+    const h = this.hint;
+    const now = performance.now();
+    if (h.control && now - h.measuredAt < 250) return h.control;
+    h.measuredAt = now;
+    const w = this.widgets.find((x) => !x.el.hidden);
+    if (!w) return (h.control = null);
+    const input = w.el.querySelector('input[type=range]') ?? w.el.querySelector('button, input, label');
+    const r = input.getBoundingClientRect();
+    if (!r.width) return (h.control = null);
+    let x = r.left + r.width / 2;
+    if (input.type === 'range') {
+      const v = this.state[w.key];
+      x = r.left + 8 + ((v - w.p.min) / (w.p.max - w.p.min)) * (r.width - 16);
+    }
+    x -= this.host.getBoundingClientRect().left;
+    h.control = { kind: 'control', key: w.key, x, y: this.height - 4, text: input.type === 'range' ? 'Slide me' : 'Try me', gap: 2, dir: [0, -1] };
+    return h.control;
+  }
+
+  // Share of sampled canvas pixels in a CSS-px box that hold drawn content. Grid
+  // lines are close to the background colour, so they don't count as ink.
+  _inkIn(x, y, w, h) {
+    const d = this.dpr;
+    const x0 = Math.max(0, Math.round(x * d));
+    const y0 = Math.max(0, Math.round(y * d));
+    const x1 = Math.min(this.canvas.width, Math.round((x + w) * d));
+    const y1 = Math.min(this.canvas.height, Math.round((y + h) * d));
+    if (x1 - x0 < 1 || y1 - y0 < 1) return 1;
+    const data = this.ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+    const bg = this.g.palette.bg;
+    const br = parseInt(bg.slice(1, 3), 16);
+    const bgg = parseInt(bg.slice(3, 5), 16);
+    const bb = parseInt(bg.slice(5, 7), 16);
+    let ink = 0;
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4 * 7) {
+      n++;
+      if (Math.abs(data[i] - br) + Math.abs(data[i + 1] - bgg) + Math.abs(data[i + 2] - bb) > 90) ink++;
+    }
+    return ink / n;
+  }
+
+  // Picks the direction the arrow comes from: keep the label on screen, over
+  // empty canvas rather than the drawing, and otherwise lean toward the middle.
+  _hintDirection(t, labelW, labelH) {
+    if (t.dir) return t.dir;
+    let cx = this.width / 2 - t.x;
+    let cy = this.height / 2 - t.y;
+    const cl = Math.hypot(cx, cy);
+    if (cl < 40) { cx = -1; cy = 1; } else { cx /= cl; cy /= cl; }
+    let best = null;
+    let bestScore = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const ux = Math.cos(a);
+      const uy = Math.sin(a);
+      const reach = t.gap + HINT_LEN + 22 + Math.abs(ux) * labelW / 2 + Math.abs(uy) * labelH / 2;
+      const bx = t.x + ux * reach;
+      const by = t.y + uy * reach;
+      const fits = bx - labelW / 2 > 6 && bx + labelW / 2 < this.width - 6 && by - labelH / 2 > 6 && by + labelH / 2 < this.height - 6;
+      if (!fits && best) continue;
+      const mid = t.gap + HINT_LEN / 2 + 6;
+      const labelInk = this._inkIn(bx - labelW / 2 - 4, by - labelH / 2 - 4, labelW + 8, labelH + 8);
+      const shaftInk = this._inkIn(t.x + ux * mid - 14, t.y + uy * mid - 14, 28, 28);
+      const score = (fits ? 10 : 0) - 6 * labelInk - 4 * shaftInk + 0.6 * (ux * cx + uy * cy);
+      if (score > bestScore) { bestScore = score; best = [ux, uy]; }
+    }
+    return best;
+  }
+
+  _updateHint() {
+    const h = this.hint;
+    if (!h) return;
+    const t = this._hintTarget();
+    if (!t) { h.el.hidden = true; return; }
+    h.el.hidden = false;
+    h.kind = t.kind;
+    if (h.label.textContent !== t.text) h.label.textContent = t.text;
+    // Keep the arrow's direction steady while a point animates; re-aim only after
+    // it has moved a good way.
+    if (!h.aim || h.aim.key !== t.key || Math.hypot(h.aim.x - t.x, h.aim.y - t.y) > 40) {
+      h.aim = { key: t.key, x: t.x, y: t.y, dir: this._hintDirection(t, h.label.offsetWidth, h.label.offsetHeight) };
+    }
+    const [ux, uy] = h.aim.dir;
+    const sig = `${t.x.toFixed(1)},${t.y.toFixed(1)},${ux},${uy},${t.kind}`;
+    if (sig === h.sig) return;
+    h.sig = sig;
+    const s = h.el.style;
+    s.left = `${t.x}px`;
+    s.top = `${t.y}px`;
+    s.setProperty('--ux', ux);
+    s.setProperty('--uy', uy);
+    h.el.classList.toggle('gh-control', t.kind === 'control');
+    const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
+    h.arrow.setAttribute('transform', `translate(${ux * t.gap} ${uy * t.gap}) rotate(${deg})`);
+    const reach = t.gap + HINT_LEN + 10 + Math.abs(ux) * h.label.offsetWidth / 2 + Math.abs(uy) * h.label.offsetHeight / 2;
+    h.label.style.left = `${ux * reach}px`;
+    h.label.style.top = `${uy * reach}px`;
   }
 
   _drawHandles() {
@@ -213,7 +352,8 @@ export class Viz {
   _widget(key, p) {
     const el = document.createElement('div');
     el.className = `ctl ctl-${p.type ?? 'slider'}`;
-    const redraw = () => { this.dirty = true; };
+    // Every control change goes through here, so this is where a control hint ends.
+    const redraw = () => { this.dirty = true; this._dismissHint('control'); };
 
     if (p.type === 'button') {
       const b = document.createElement('button');
@@ -304,6 +444,7 @@ export class Viz {
           setPlaying(false);
         } else {
           this.playing.add(key);
+          this._dismissHint('control');
           setPlaying(true);
         }
       });
@@ -385,7 +526,11 @@ export class Viz {
         return;
       }
       if (d.key) {
+        const before = { ...this.state[d.key] };
         placePoint(def, this.state, d.key, this.g.toWorld(px + d.dx, py + d.dy), this.g.view);
+        // A click without a real move, or a drag against a constraint, doesn't count.
+        const after = this.state[d.key];
+        if (after.x !== before.x || after.y !== before.y) this._dismissHint('point');
       } else if (d.custom) {
         def.onDrag(this.state, this.g.toWorld(px, py), 'move');
       } else if (d.pan) {
@@ -433,6 +578,7 @@ export class Viz {
         const [dx, dy] = dirs[e.key];
         const p = this.state[this.focusPoint];
         placePoint(def, this.state, this.focusPoint, { x: p.x + dx * step, y: p.y + dy * step }, this.g.view);
+        this._dismissHint('point');
         this.dirty = true;
       }
     });
